@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你有多常把事情交給 AI？</title>
+<style>
+:root{--ink:#24313a;--muted:#687780;--accent:#477b78;--line:#e3e9e8;--bg:#f4f7f6;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC","PingFang TC",sans-serif;line-height:1.65}
+main{max-width:780px;margin:0 auto;padding:28px 16px 60px}
+header,.panel,.result{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:18px}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.25;margin:0 0 10px}
+h2{font-size:20px;margin:0 0 6px}
+.subtitle{color:var(--muted);margin:0}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+.progress-wrap{margin-top:22px}
+.progress-label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:7px}
+.progress{height:8px;background:#e9eeee;border-radius:99px;overflow:hidden}
+.progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.group{margin:22px 0 0}
+.group-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:4px}
+.group-head span{font-size:13px;color:var(--muted)}
+.question{padding:17px 0;border-bottom:1px solid #edf0ef}
+.question:last-child{border-bottom:0}
+.qtext{font-weight:600;margin-bottom:12px}
+.options{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.option{position:relative}
+.option input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.option label{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:54px;border:1px solid var(--line);border-radius:11px;background:#fff;cursor:pointer;font-weight:700}
+.option small{font-size:10px;font-weight:400;color:var(--muted)}
+.option input:checked+label{background:#eaf3f1;border:2px solid var(--accent);color:#245d59}
+.option input:focus-visible+label{outline:3px solid #a9cfca}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+button{border:0;border-radius:12px;padding:13px 18px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:var(--accent);color:white;flex:1}
+.secondary{background:#edf1f0;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.result{display:none}
+.score{font-size:42px;font-weight:800;color:var(--accent);margin:8px 0}
+.breakdown{display:grid;gap:12px;margin-top:18px}
+.barrow{display:grid;grid-template-columns:115px 1fr 55px;gap:10px;align-items:center;font-size:14px}
+.bar{height:9px;background:#edf1f0;border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+@media(max-width:480px){header,.panel,.result{padding:18px}.options{gap:5px}.option label{min-height:50px}.option small{font-size:9px}.barrow{grid-template-columns:95px 1fr 48px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>你有多常把事情交給 AI？</h1>
+  <p class="subtitle">AI 生活使用情境與依賴程度自我檢視｜匿名填寫約 8–10 分鐘</p>
+  <div class="progress-wrap">
+    <div class="progress-label"><span id="progressText">已完成 0 / 25 題</span><span id="percent">0%</span></div>
+    <div class="progress"><div id="progressBar"></div></div>
+  </div>
+  <p class="note">請依照平常真實的使用情況作答，沒有標準答案。此問卷不會蒐集或上傳你的作答資料。</p>
+</header>
+<section class="panel">
+  <h2>作答方式</h2>
+  <p class="subtitle">每題選擇最符合你平常狀況的分數：</p>
+  <p><b>0 分</b>：完全不會使用　<b>1 分</b>：偶爾會想到使用　<b>2 分</b>：有時候會使用<br>
+  <b>3 分</b>：通常會使用　<b>4 分</b>：幾乎每次都會使用</p>
+  <div id="questions"></div>
+  <div class="actions">
+    <button class="primary" id="submit" disabled>查看我的測驗結果</button>
+    <button class="secondary" id="reset">清除重填</button>
+  </div>
+  <p class="note">請完成全部 25 題後查看結果。分數反映的是你自評的 AI 使用頻率，不代表好或不好。</p>
+</section>
+<section class="result" id="result" aria-live="polite">
+  <h2>你的測驗結果</h2>
+  <div class="score"><span id="total">0</span><span style="font-size:20px;color:var(--muted)"> / 100 分</span></div>
+  <p id="summary">以下是你在不同生活情境中的自評分數。</p>
+  <div class="breakdown" id="breakdown"></div>
+  <p class="note">提醒：本問卷為活動中的自我檢視工具，非經科學驗證的心理量表。分數高低不等於依賴程度的診斷，也不代表使用 AI 一定是好或不好；更重要的是留意自己是否仍會查證、思考，並為重要決定保留自主判斷。</p>
+  <div class="result-actions">
+    <button class="primary" id="again">重新測驗</button>
+    <button class="secondary" id="print">列印／另存結果</button>
+  </div>
+</section>
+</main>
+<script>
+const groups=[
+{ name:"A. 生活大小事",qs:[
+"當我身體出現不舒服的症狀（例如肚子痛、頭痛），我會打開 AI 詢問可能原因及處理方式。",
+"當我不知道某個生活用品怎麼使用，會直接拍照或詢問 AI。",
+"當我想買一樣東西時，會請 AI 幫我比較品牌、價格及推薦選擇。",
+"當我遇到生活中的疑難雜症（例如衣服污漬、電器故障），會先問 AI 怎麼處理。",
+"當我不知道某件事情該怎麼安排（例如旅遊、行程、時間管理），會請 AI 幫我規劃。"]},
+{ name:"B. 課業與工作",qs:[
+"當我遇到不會的題目時，會直接拍照或貼給 AI，請它幫我解答。",
+"當我有報告或作業時，會請 AI 幫我整理架構、撰寫內容。",
+"當我需要閱讀大量資料時，會請 AI 幫我摘要重點。",
+"當我不知道怎麼表達自己的想法時，會請 AI 幫我寫成一段完整文字。",
+"當我有一件事情不想花太多時間處理時，會先想能不能交給 AI。"]},
+{ name:"C. 人際與情緒",qs:[
+"當朋友已讀不回或態度改變時，我會把對話內容交給 AI 分析對方的想法。",
+"當我和別人發生衝突時，會詢問 AI 誰對誰錯，或應該怎麼回應。",
+"當我不知道如何回覆別人的訊息時，會請 AI 幫我擬稿。",
+"當我心情不好、感到孤單或有煩惱時，會找 AI 聊天。",
+"當我不知道自己的情緒從何而來時，會請 AI 幫我分析。"]},
+{ name:"D. 自我認識與決定",qs:[
+"當我面臨重要選擇時，會請 AI 幫我分析哪一個選項比較好。",
+"當我對自己的個性或能力感到困惑時，會請 AI 幫我分析自己。",
+"當我想了解某個人的個性或行為時，會請 AI 幫我判斷。",
+"當我對一件事情沒有把握時，會反覆詢問 AI，直到得到比較安心的答案。",
+"當 AI 給我的建議和原本想法不同時，我會開始懷疑自己的判斷。"]},
+{ name:"E. 娛樂與日常",qs:[
+"當我無聊、不知道要做什麼時，會打開 AI 聊天。",
+"當我想不到要吃什麼時，會請 AI 推薦餐點。",
+"當我想創作圖片、影片或設計時，會直接請 AI 生成。",
+"當我想了解一個陌生話題時，會先問 AI，而不是自己搜尋網頁。",
+"當我看到一個不懂的新聞或網路事件時，會請 AI 幫我整理來龍去脈。"]}
+];
+const labels=["完全不會","偶爾想到","有時候","通常","幾乎每次"];
+const root=document.getElementById("questions");
+let index=0;
+groups.forEach((g,gi)=>{
+ const section=document.createElement("div");section.className="group";
+ const head=document.createElement("div");head.className="group-head";
+ head.innerHTML=`<h2>${g.name}</h2><span id="count${gi}">0 / 5 題</span>`;
+ section.appendChild(head);
+ g.qs.forEach((q,qi)=>{
+  const qid=`q${index++}`;const wrap=document.createElement("div");wrap.className="question";
+  const title=document.createElement("div");title.className="qtext";title.textContent=`${index}. ${q}`;wrap.appendChild(title);
+  const opts=document.createElement("div");opts.className="options";
+  for(let n=0;n<=4;n++){
+   const opt=document.createElement("div");opt.className="option";
+   opt.innerHTML=`<input type="radio" name="${qid}" id="${qid}_${n}" value="${n}"><label for="${qid}_${n}">${n}<small>${labels[n]}</small></label>`;
+   opts.appendChild(opt);
+  }
+  wrap.appendChild(opts);section.appendChild(wrap);
+ });
+ root.appendChild(section);
+});
+function update(){
+ let done=0;
+ groups.forEach((g,gi)=>{
+  let count=0;
+  for(let j=0;j<5;j++)if(document.querySelector(`input[name="q${gi*5+j}"]:checked`)){count++;done++;}
+  document.getElementById(`count${gi}`).textContent=`${count} / 5 題`;
+ });
+ document.getElementById("progressText").textContent=`已完成 ${done} / 25 題`;
+ document.getElementById("percent").textContent=`${Math.round(done/25*100)}%`;
+ document.getElementById("progressBar").style.width=`${done/25*100}%`;
+ document.getElementById("submit").disabled=done!==25;
+}
+root.addEventListener("change",update);
+document.getElementById("submit").addEventListener("click",()=>{
+ const scores=groups.map((g,gi)=>Array.from({length:5},(_,j)=>Number(document.querySelector(`input[name="q${gi*5+j}"]:checked`).value)).reduce((a,b)=>a+b,0));
+ const total=scores.reduce((a,b)=>a+b,0);
+ document.getElementById("total").textContent=total;
+ document.getElementById("summary").textContent=`你完成了 25 題自我檢視。以下呈現各面向得分（每個面向最高 20 分），可觀察自己最常在哪些情境使用 AI。`;
+ const breakdown=document.getElementById("breakdown");breakdown.innerHTML="";
+ groups.forEach((g,i)=>{
+  const row=document.createElement("div");row.className="barrow";
+  row.innerHTML=`<b>${g.name}</b><div class="bar"><i style="width:${scores[i]/20*100}%"></i></div><span>${scores[i]} / 20</span>`;
+  breakdown.appendChild(row);
+ });
+ document.getElementById("result").style.display="block";
+ document.getElementById("result").scrollIntoView({behavior:"smooth",block:"start"});
+});
+function reset(){document.querySelectorAll('input[type="radio"]').forEach(x=>x.checked=false);document.getElementById("result").style.display="none";update();window.scrollTo({top:0,behavior:"smooth"});}
+document.getElementById("reset").addEventListener("click",reset);
+document.getElementById("again").addEventListener("click",reset);
+document.getElementById("print").addEventListener("click",()=>window.print());
+update();
+</script>
+</body>
+</html>
